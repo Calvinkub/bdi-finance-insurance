@@ -244,6 +244,61 @@
     margin-top:6px;
     text-align:center;
   }
+
+  /* ===== Assumptions & drivers section ===== */
+  .explain-intro{
+    font-size:0.9rem;
+    line-height:1.6;
+    color:#2c4a57;
+    background:#f4fbfc;
+    border-left:4px solid var(--mint);
+    padding:10px 14px;
+    border-radius:6px;
+    margin:0 0 18px;
+  }
+  .explain-h3{
+    font-size:0.95rem;
+    color:var(--navy);
+    margin:22px 0 4px;
+    padding-bottom:4px;
+    border-bottom:1px dashed #cfe0e8;
+  }
+  .explain-note{
+    font-size:0.8rem;
+    color:#6b8794;
+    margin:0 0 8px;
+    line-height:1.5;
+  }
+  .driver-table{
+    font-size:0.84rem;
+  }
+  .driver-table thead th{
+    background:var(--teal);
+  }
+  .driver-table tbody tr.gp-row td{
+    font-weight:bold;
+    background:#eafaf6;
+  }
+  .explain-list{
+    font-size:0.86rem;
+    line-height:1.65;
+    color:#2c4a57;
+    padding-left:20px;
+    margin:6px 0 0;
+  }
+  .explain-list li{ margin-bottom:6px; }
+  .explain-list strong{ color:var(--navy); }
+  .explain-foot{
+    font-size:0.85rem;
+    line-height:1.6;
+    color:#2c4a57;
+    background:#fff7e6;
+    border-left:4px solid #e6a700;
+    padding:10px 14px;
+    border-radius:6px;
+    margin-top:18px;
+  }
+  .explain-foot span{ font-weight:bold; color:var(--navy); }
 </style>
 </head>
 <body>
@@ -372,6 +427,107 @@
       </div>
     </div>
 
+    <!-- ===== ASSUMPTIONS & DRIVERS (explainability) ===== -->
+    <div class="panel">
+      <h2>How the numbers are built (assumptions &amp; drivers)</h2>
+      <p class="explain-intro">
+        Every revenue figure above is <strong>fee &times; volume &times; scenario multiplier</strong>.
+        The volumes below are the fixed adoption ramp from the v3 model (Base Case). They are
+        multiplied by the active scenario factor (<span id="scenarioFactorLabel">1.00&times;</span>),
+        then by the fee you set on the left. The tables update live as you change inputs.
+      </p>
+
+      <h3 class="explain-h3">1. Fixed volume ramp (Base Case, before scenario multiplier)</h3>
+      <p class="explain-note">
+        These adoption numbers are held fixed; the scenario buttons scale them up or down by the
+        multiplier. Dashboard-license revenue is a fixed B2B SaaS line and is not scaled by scenario.
+      </p>
+      <div class="table-scroll">
+        <table class="driver-table">
+          <thead>
+            <tr>
+              <th>Volume driver</th>
+              <th>Y1 2026</th><th>Y2 2027</th><th>Y3 2028</th>
+              <th>Y4 2029</th><th>Y5 2030</th><th>Y6 2031</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="vol-corp"><td>Corporate employees screened</td></tr>
+            <tr id="vol-nhso"><td>NHSO screens</td></tr>
+            <tr id="vol-indiv"><td>Individual (D2C) screens</td></tr>
+            <tr id="vol-pharma"><td>Pharma study clients</td></tr>
+            <tr id="vol-dash"><td>Dashboard license revenue (THB, fixed)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="explain-h3">2. Effective volume after scenario multiplier (what actually feeds revenue)</h3>
+      <p class="explain-note">
+        Base ramp &times; scenario factor. These are the volumes multiplied by your per-unit fees
+        to produce each revenue channel.
+      </p>
+      <div class="table-scroll">
+        <table class="driver-table">
+          <thead>
+            <tr>
+              <th>Effective volume</th>
+              <th>Y1 2026</th><th>Y2 2027</th><th>Y3 2028</th>
+              <th>Y4 2029</th><th>Y5 2030</th><th>Y6 2031</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="eff-corp"><td>Corporate employees</td></tr>
+            <tr id="eff-nhso"><td>NHSO screens</td></tr>
+            <tr id="eff-indiv"><td>Individual screens</td></tr>
+            <tr id="eff-pharma"><td>Pharma studies</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="explain-h3">3. Revenue by channel = fee &times; effective volume</h3>
+      <p class="explain-note">
+        Each cell is the per-unit fee you set on the left, multiplied by the effective volume above.
+        The four channels sum to the Revenue line in the financial table.
+      </p>
+      <div class="table-scroll">
+        <table class="driver-table">
+          <thead>
+            <tr>
+              <th>Revenue channel (THB)</th>
+              <th>Y1 2026</th><th>Y2 2027</th><th>Y3 2028</th>
+              <th>Y4 2029</th><th>Y5 2030</th><th>Y6 2031</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="rev-ch1"><td>Corporate (fee + dashboard)</td></tr>
+            <tr id="rev-ch2"><td>NHSO</td></tr>
+            <tr id="rev-ch3"><td>Individual / D2C</td></tr>
+            <tr id="rev-ch4"><td>Pharma</td></tr>
+            <tr id="rev-total" class="gp-row"><td>Total revenue</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="explain-h3">4. Cost drivers (how COGS &amp; OpEx are built)</h3>
+      <ul class="explain-list" id="costDriverList">
+        <li><strong>NMR assay COGS</strong>: <span id="cd-assay">225</span> THB &times; samples processed.
+            This is the per-sample wet-lab cost and scales linearly with your assay-cost slider
+            (the base figures assume 225 THB; changing the slider rescales the whole NMR line).</li>
+        <li><strong>Other COGS</strong> (logistics, kit, sample handling): held at the v3 Base Case
+            level per year, not driven by the sliders.</li>
+        <li><strong>OpEx</strong> (salaries, R&amp;D, S&amp;M, G&amp;A): Base Case schedule
+            &times; <span id="cd-opex">1.00</span> OpEx-scale slider.</li>
+        <li><strong>Scenario multiplier</strong>: Conservative 0.60&times;, Base 1.00&times;,
+            Optimistic 1.50&times; on all screening volumes. The active factor is
+            <span id="cd-scenario">1.00&times;</span>.</li>
+      </ul>
+
+      <p class="explain-foot">
+        Worked example (active inputs):
+        <span id="workedExample"></span>
+      </p>
+    </div>
+
   </div>
 </div>
 
@@ -478,13 +634,21 @@ function computeModel(){
   const opex = [];
   const ebitda = [];
   const channels = {ch1:[], ch2:[], ch3:[], ch4:[]};
+  // effective (post-multiplier) volumes, exposed for the explainability tables
+  const effVol = {corp:[], nhso:[], indiv:[], pharma:[], dash:[]};
 
   for(let i=0;i<6;i++){
     const corpEmp   = BASE_VOLUMES.corpEmployees[i] * mult;
     const nhsoScr   = BASE_VOLUMES.nhsoScreens[i] * mult;
     const indivScr  = BASE_VOLUMES.individualScreens[i] * mult;
     const pharmaCli = BASE_VOLUMES.pharmaClients[i] * mult;
-    const dashLic   = BASE_VOLUMES.dashboardLicense[i]; // not scaled by fees, but keep scenario? spec says fixed, not fee-driven. Keep as-is (not scaled by scenario either, per spec "fixed")
+    const dashLic   = BASE_VOLUMES.dashboardLicense[i]; // fixed B2B SaaS line, not scaled by scenario or fees
+
+    effVol.corp.push(corpEmp);
+    effVol.nhso.push(nhsoScr);
+    effVol.indiv.push(indivScr);
+    effVol.pharma.push(pharmaCli);
+    effVol.dash.push(dashLic);
 
     const ch1 = (state.corpFee * corpEmp) + dashLic;
     const ch2 = state.nhsoRate * nhsoScr;
@@ -547,7 +711,8 @@ function computeModel(){
   const blendedGM = totalRevAll !== 0 ? (totalGpAll / totalRevAll) * 100 : 0;
 
   return {
-    revenue, cogs, grossProfit, opex, ebitda, channels,
+    revenue, cogs, grossProfit, opex, ebitda, channels, effVol,
+    mult,
     breakEvenIndex, breakEvenLabel, breakEvenSub,
     arrLabel, blendedGM
   };
@@ -733,6 +898,62 @@ function updateKPIs(model){
 }
 
 // ---------------------------------------------------------------
+// ASSUMPTIONS & DRIVERS (explainability tables)
+// ---------------------------------------------------------------
+function fillRow(rowId, values, fmt){
+  const tr = document.getElementById(rowId);
+  if(!tr) return;
+  while(tr.children.length > 1){ tr.removeChild(tr.lastChild); }
+  values.forEach(v => {
+    const td = document.createElement('td');
+    td.textContent = fmt(v);
+    tr.appendChild(td);
+  });
+}
+
+function intFmt(v){ return Math.round(v).toLocaleString('en-US'); }
+function moneyFmt(v){ return formatMoneyPrecise(v) + " THB"; }
+
+function updateAssumptions(model){
+  const mult = model.mult;
+  const mfmt = (mult).toFixed(2) + "x";
+
+  // 1. Fixed base ramp (before multiplier)
+  fillRow('vol-corp',  BASE_VOLUMES.corpEmployees, intFmt);
+  fillRow('vol-nhso',  BASE_VOLUMES.nhsoScreens, intFmt);
+  fillRow('vol-indiv', BASE_VOLUMES.individualScreens, intFmt);
+  fillRow('vol-pharma',BASE_VOLUMES.pharmaClients, intFmt);
+  fillRow('vol-dash',  BASE_VOLUMES.dashboardLicense, moneyFmt);
+
+  // 2. Effective volume (after multiplier)
+  fillRow('eff-corp',  model.effVol.corp, intFmt);
+  fillRow('eff-nhso',  model.effVol.nhso, intFmt);
+  fillRow('eff-indiv', model.effVol.indiv, intFmt);
+  fillRow('eff-pharma',model.effVol.pharma, v=> v.toFixed(1));
+
+  // 3. Revenue by channel
+  fillRow('rev-ch1', model.channels.ch1, moneyFmt);
+  fillRow('rev-ch2', model.channels.ch2, moneyFmt);
+  fillRow('rev-ch3', model.channels.ch3, moneyFmt);
+  fillRow('rev-ch4', model.channels.ch4, moneyFmt);
+  fillRow('rev-total', model.revenue, moneyFmt);
+
+  // 4. Cost-driver labels
+  document.getElementById('cd-assay').textContent = commaFormat(state.cogsAssay);
+  document.getElementById('cd-opex').textContent = Number(state.opexScale).toFixed(2);
+  document.getElementById('cd-scenario').textContent = mfmt;
+  document.getElementById('scenarioFactorLabel').textContent = mfmt;
+
+  // Worked example: Year 6 NHSO channel
+  const y6Nhso = model.effVol.nhso[5];
+  const y6NhsoRev = model.channels.ch2[5];
+  document.getElementById('workedExample').textContent =
+    "Y6 NHSO revenue = " + commaFormat(state.nhsoRate) + " THB/screen x " +
+    intFmt(BASE_VOLUMES.nhsoScreens[5]) + " base screens x " + mfmt + " = " +
+    intFmt(y6Nhso) + " effective screens = " + moneyFmt(y6NhsoRev) + ".";
+}
+
+// ---------------------------------------------------------------
 // MAIN UPDATE
 // ---------------------------------------------------------------
 function recalcAndRender(){
@@ -740,6 +961,7 @@ function recalcAndRender(){
   updateKPIs(model);
   updateTable(model);
   updateCharts(model);
+  updateAssumptions(model);
 }
 
 // ---------------------------------------------------------------
@@ -843,6 +1065,7 @@ window.addEventListener('DOMContentLoaded', ()=>{
   buildCharts(model);
   updateKPIs(model);
   updateTable(model);
+  updateAssumptions(model);
 });
 </script>
 
