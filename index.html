@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhenoInsure - Finance and Insurance Tools</title>
+<style>
+  :root{
+    --teal:#028090; --navy:#021B2C; --mint:#02C39A; --light:#F0F8FF; --ink:#1A1A2E; --grey:#6B7B8C;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:Arial, Helvetica, sans-serif; background:var(--light); color:var(--ink);
+    min-height:100vh; display:flex; flex-direction:column;
+  }
+  header{
+    background:linear-gradient(135deg, var(--navy), var(--teal));
+    color:#fff; padding:48px 24px 40px;
+  }
+  header .wrap{max-width:960px; margin:0 auto;}
+  header h1{margin:0 0 8px; font-size:30px; font-family:Georgia, "Times New Roman", serif;}
+  header p{margin:0; color:#cfe9ec; font-size:15px; line-height:1.5; max-width:680px;}
+  main{flex:1; max-width:960px; margin:0 auto; padding:36px 24px 24px; width:100%;}
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  @media (max-width:720px){ .cards{grid-template-columns:1fr;} }
+  .card{
+    background:#fff; border:1px solid #d7e3e6; border-radius:12px; padding:24px;
+    display:flex; flex-direction:column; text-decoration:none; color:inherit;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .card:hover{transform:translateY(-3px); box-shadow:0 8px 22px rgba(2,27,44,0.12);}
+  .tag{
+    align-self:flex-start; font-size:12px; font-weight:bold; letter-spacing:.5px;
+    color:#fff; padding:4px 10px; border-radius:20px; margin-bottom:14px;
+  }
+  .tag.teal{background:var(--teal);}
+  .tag.mint{background:var(--mint); color:var(--navy);}
+  .card h2{margin:0 0 8px; font-size:20px; color:var(--navy);}
+  .card p{margin:0 0 16px; font-size:14px; color:var(--grey); line-height:1.5; flex:1;}
+  .card .go{font-weight:bold; color:var(--teal); font-size:14px;}
+  .note{
+    margin-top:28px; background:#fff7e6; border-left:4px solid #e6a700; border-radius:8px;
+    padding:14px 16px; font-size:13px; color:#6b5800; line-height:1.5;
+  }
+  footer{
+    text-align:center; padding:18px; font-size:12px; color:var(--grey);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>PhenoInsure - Finance and Insurance Tools</h1>
+    <p>Interactive models for the PhenomNation Thailand pitch (BDI Hackathon 2026). Adjust the inputs and watch break-even timing and insurer payoff update in real time. All figures in THB.</p>
+  </div>
+</header>
+<main>
+  <div class="cards">
+    <a class="card" href="financial-model.html">
+      <span class="tag teal">Financial Model</span>
+      <h2>Interactive Financial Model</h2>
+      <p>Change the API fee, NHSO rate, COGS, and scenario (Conservative / Base / Optimistic) and see when EBITDA break-even happens across Year 1 to Year 6. Switching scenario also resets the input panel to that scenario's assumptions.</p>
+      <span class="go">Open the model &#8594;</span>
+    </a>
+    <a class="card" href="insurance-roi.html">
+      <span class="tag mint">Insurer ROI</span>
+      <h2>Insurer Willingness-to-Pay</h2>
+      <p>Is the per-life API fee worth it for the insurer, on a loss-ratio basis? Adjust the average premium, book size, and target loss-ratio improvement to see break-even points and the net payoff. Value of 1 loss-ratio point is derived as 1% of premium.</p>
+      <span class="go">Open the calculator &#8594;</span>
+    </a>
+  </div>
+  <div class="note">
+    Proof-stage: the loss-ratio improvement and EBITDA projections are modeled / pilot-stage, not yet realized in production. The full-fusion AUC 0.9724 is a proof-of-concept ceiling on simulated NMR distributions; the honest out-of-sample screening AUC is 0.858. Thai-cohort validation is pending KKU NPI.
+  </div>
+</main>
+<footer>
+  PhenoInsure / PhenomNation Thailand &middot; BDI Hackathon 2026
+</footer>
+</body>
+</html>

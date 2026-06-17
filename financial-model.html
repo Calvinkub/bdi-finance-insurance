@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhenoInsure - Interactive Financial Model</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --teal:#028090;
+    --navy:#021B2C;
+    --mint:#02C39A;
+    --bg:#F0F8FF;
+    --red:#E0524A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: Arial, "Segoe UI", system-ui, -apple-system, sans-serif;
+    background:var(--bg);
+    color:var(--navy);
+  }
+  header{
+    background:var(--navy);
+    color:#fff;
+    padding:20px 24px;
+  }
+  header h1{
+    margin:0;
+    font-size:1.6rem;
+    letter-spacing:0.5px;
+  }
+  header p{
+    margin:6px 0 0;
+    color:#cfe8ec;
+    font-size:0.9rem;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns: 340px 1fr;
+    gap:20px;
+    padding:20px;
+    max-width:1400px;
+    margin:0 auto;
+  }
+  @media (max-width: 1000px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+  .panel{
+    background:#fff;
+    border-radius:10px;
+    padding:18px 20px;
+    box-shadow:0 2px 8px rgba(2,27,44,0.08);
+  }
+  .panel h2{
+    margin-top:0;
+    font-size:1.1rem;
+    color:var(--teal);
+    border-bottom:2px solid var(--mint);
+    padding-bottom:6px;
+  }
+  .field{
+    margin-bottom:16px;
+  }
+  .field label{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-size:0.85rem;
+    font-weight:bold;
+    margin-bottom:4px;
+    color:var(--navy);
+  }
+  .field label span.val{
+    color:var(--teal);
+    font-weight:bold;
+  }
+  .field input[type=range]{
+    width:100%;
+    accent-color:var(--teal);
+  }
+  .field input[type=number]{
+    width:100%;
+    padding:6px 8px;
+    border:1px solid #cfe0e8;
+    border-radius:6px;
+    font-size:0.9rem;
+    margin-top:4px;
+  }
+  .scenario-group{
+    display:flex;
+    gap:8px;
+    margin-bottom:16px;
+  }
+  .scenario-group button{
+    flex:1;
+    padding:8px 4px;
+    border:2px solid var(--teal);
+    background:#fff;
+    color:var(--teal);
+    border-radius:6px;
+    cursor:pointer;
+    font-weight:bold;
+    font-size:0.85rem;
+    transition:all 0.15s ease;
+  }
+  .scenario-group button.active{
+    background:var(--teal);
+    color:#fff;
+  }
+  .reset-btn{
+    width:100%;
+    padding:10px;
+    border:none;
+    background:var(--navy);
+    color:#fff;
+    border-radius:6px;
+    cursor:pointer;
+    font-weight:bold;
+    font-size:0.9rem;
+    margin-top:6px;
+  }
+  .reset-btn:hover{ background:#03304a; }
+
+  .breakeven-card{
+    background:linear-gradient(135deg, var(--teal), var(--mint));
+    color:#fff;
+    border-radius:10px;
+    padding:24px;
+    text-align:center;
+    box-shadow:0 2px 8px rgba(2,27,44,0.15);
+  }
+  .breakeven-card .label{
+    font-size:0.95rem;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    opacity:0.9;
+    margin-bottom:8px;
+  }
+  .breakeven-card .value{
+    font-size:2.6rem;
+    font-weight:800;
+    line-height:1.1;
+  }
+  .breakeven-card .sub{
+    font-size:0.85rem;
+    margin-top:6px;
+    opacity:0.9;
+  }
+
+  .kpi-strip{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:14px;
+  }
+  @media (max-width: 700px){
+    .kpi-strip{ grid-template-columns: repeat(2, 1fr); }
+  }
+  .kpi{
+    background:#fff;
+    border-radius:10px;
+    padding:14px 16px;
+    box-shadow:0 2px 8px rgba(2,27,44,0.08);
+    border-left:5px solid var(--mint);
+  }
+  .kpi .kpi-label{
+    font-size:0.75rem;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:#6b8794;
+    font-weight:bold;
+    margin-bottom:4px;
+  }
+  .kpi .kpi-value{
+    font-size:1.4rem;
+    font-weight:800;
+    color:var(--navy);
+  }
+
+  .chart-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:20px;
+  }
+  @media (max-width: 1000px){
+    .chart-row{ grid-template-columns: 1fr; }
+  }
+  .chart-wrap{
+    position:relative;
+    height:300px;
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:0.88rem;
+  }
+  table th, table td{
+    padding:8px 10px;
+    text-align:right;
+    border-bottom:1px solid #e3eef2;
+  }
+  table th:first-child, table td:first-child{
+    text-align:left;
+  }
+  table thead th{
+    background:var(--navy);
+    color:#fff;
+    position:sticky;
+    top:0;
+  }
+  table tbody tr:nth-child(even){
+    background:#f7fcfd;
+  }
+  table tbody tr.gp-row td, table tbody tr.ebitda-row td{
+    font-weight:bold;
+  }
+  td.negative{ color:var(--red); }
+  td.positive{ color:var(--mint); }
+
+  .right-col{
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+  }
+
+  footer{
+    max-width:1400px;
+    margin:0 auto;
+    padding:10px 24px 30px;
+    font-size:0.78rem;
+    color:#6b8794;
+    text-align:center;
+    line-height:1.5;
+  }
+
+  .table-scroll{
+    overflow-x:auto;
+  }
+
+  .be-marker-note{
+    font-size:0.75rem;
+    color:#6b8794;
+    margin-top:6px;
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PhenoInsure - Interactive Financial Model</h1>
+  <p>Adjust pricing, volume, and cost assumptions on the left to see how break-even timing and EBITDA respond in real time.</p>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: INPUTS -->
+  <div class="panel">
+    <h2>Scenario</h2>
+    <div class="scenario-group" id="scenarioGroup">
+      <button data-scenario="conservative">Conservative</button>
+      <button data-scenario="base" class="active">Base</button>
+      <button data-scenario="optimistic">Optimistic</button>
+    </div>
+
+    <h2>Pricing &amp; Cost Inputs</h2>
+
+    <div class="field">
+      <label>Corporate API Fee (THB / employee / year) <span class="val" id="corpFeeVal">500</span></label>
+      <input type="range" id="corpFeeSlider" min="250" max="1500" step="10" value="500">
+      <input type="number" id="corpFeeNumber" min="250" max="1500" step="10" value="500">
+    </div>
+
+    <div class="field">
+      <label>NHSO Rate (THB / screen) <span class="val" id="nhsoRateVal">200</span></label>
+      <input type="range" id="nhsoRateSlider" min="150" max="300" step="5" value="200">
+      <input type="number" id="nhsoRateNumber" min="150" max="300" step="5" value="200">
+    </div>
+
+    <div class="field">
+      <label>Individual API Fee (THB / screen) <span class="val" id="indivFeeVal">500</span></label>
+      <input type="range" id="indivFeeSlider" min="250" max="1000" step="10" value="500">
+      <input type="number" id="indivFeeNumber" min="250" max="1000" step="10" value="500">
+    </div>
+
+    <div class="field">
+      <label>Pharma Study Fee (THB / study) <span class="val" id="pharmaFeeVal">15,000,000</span></label>
+      <input type="range" id="pharmaFeeSlider" min="5000000" max="50000000" step="500000" value="15000000">
+      <input type="number" id="pharmaFeeNumber" min="5000000" max="50000000" step="500000" value="15000000">
+    </div>
+
+    <div class="field">
+      <label>NMR Assay COGS (THB / sample) <span class="val" id="cogsVal">225</span></label>
+      <input type="range" id="cogsSlider" min="100" max="300" step="5" value="225">
+      <input type="number" id="cogsNumber" min="100" max="300" step="5" value="225">
+    </div>
+
+    <div class="field">
+      <label>OpEx Scale (x of Base Case) <span class="val" id="opexVal">1.00x</span></label>
+      <input type="range" id="opexSlider" min="0.5" max="2" step="0.05" value="1">
+      <input type="number" id="opexNumber" min="0.5" max="2" step="0.05" value="1">
+    </div>
+
+    <button class="reset-btn" id="resetBtn">Reset to Base Case</button>
+  </div>
+
+  <!-- RIGHT: RESULTS -->
+  <div class="right-col">
+
+    <div class="breakeven-card">
+      <div class="label">Break-even Point</div>
+      <div class="value" id="breakEvenValue">Year 4 Q1</div>
+      <div class="sub" id="breakEvenSub">First year EBITDA turns positive: Y4 (2029)</div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-label">Y6 (2031) Revenue</div>
+        <div class="kpi-value" id="kpiY6Rev">936M THB</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Y6 (2031) EBITDA</div>
+        <div class="kpi-value" id="kpiY6Ebitda">374.3M THB</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Blended Gross Margin</div>
+        <div class="kpi-value" id="kpiGM">63.7%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">100M THB ARR Milestone</div>
+        <div class="kpi-value" id="kpiArr">Year 3</div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="panel">
+        <h2>Revenue vs Total Cost (Y1-Y6)</h2>
+        <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+        <div class="be-marker-note">Dashed marker indicates the break-even crossover year</div>
+      </div>
+      <div class="panel">
+        <h2>EBITDA by Year</h2>
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        <div class="be-marker-note">Red = negative EBITDA, Teal = positive EBITDA</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Yearly Financial Detail (THB)</h2>
+      <div class="table-scroll">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th>Line Item</th>
+              <th>Y1 2026</th>
+              <th>Y2 2027</th>
+              <th>Y3 2028</th>
+              <th>Y4 2029</th>
+              <th>Y5 2030</th>
+              <th>Y6 2031</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="row-revenue"><td>Revenue</td></tr>
+            <tr id="row-cogs"><td>COGS</td></tr>
+            <tr id="row-gp" class="gp-row"><td>Gross Profit</td></tr>
+            <tr id="row-opex"><td>OpEx</td></tr>
+            <tr id="row-ebitda" class="ebitda-row"><td>EBITDA</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  Base Case from PhenoInsure_Financials_v3 model. Loss-ratio and EBITDA projections are modeled / pilot-stage, not realized. AUC 0.9724 is a proof-of-concept ceiling on simulated data.
+</footer>
+
+<script>
+// ---------------------------------------------------------------
+// BASE CASE DATA
+// ---------------------------------------------------------------
+const YEARS = ["Y1 2026","Y2 2027","Y3 2028","Y4 2029","Y5 2030","Y6 2031"];
+
+// Volume drivers (Base Case)
+const BASE_VOLUMES = {
+  corpEmployees:    [750, 25000, 80000, 150000, 250000, 400000],
+  nhsoScreens:      [10000, 50000, 150000, 300000, 500000, 1000000],
+  individualScreens:[0, 10000, 50000, 120000, 250000, 400000],
+  pharmaClients:    [0, 0, 2, 4, 8, 12],
+  dashboardLicense: [0, 4000000, 16000000, 30000000, 50000000, 80000000]
+};
+
+// COGS
+const COGS_TOTAL_BASE = [4573500, 27935000, 85768333, 146520000, 233400000, 340100000];
+const NMR_ASSAY_BASE  = [2193750, 12312500, 40062500, 72187500, 112500000, 159500000];
+const COGS_OTHER_BASE = COGS_TOTAL_BASE.map((v,i)=> v - NMR_ASSAY_BASE[i]);
+
+// OpEx
+const OPEX_BASE = [14450550, 33669100, 79781033, 120212400, 165360000, 221640000];
+
+// Default fee values
+const DEFAULTS = {
+  corpFee: 500,
+  nhsoRate: 200,
+  indivFee: 500,
+  pharmaFee: 15000000,
+  cogsAssay: 225,
+  opexScale: 1.0,
+  scenario: "base"
+};
+
+const SCENARIO_MULTIPLIERS = {
+  conservative: 0.6,
+  base: 1.0,
+  optimistic: 1.5
+};
+
+// Per-scenario INPUT presets. Switching scenario also sets the left-panel
+// numbers (fees, COGS, OpEx) to match that scenario, not just the volumes.
+// Conservative: cautious pricing, higher unit cost, leaner volume.
+// Optimistic: stronger pricing power, lower COGS at scale, fuller OpEx.
+const SCENARIO_INPUTS = {
+  conservative: { corpFee: 400, nhsoRate: 150, indivFee: 400, pharmaFee: 10000000, cogsAssay: 250, opexScale: 0.9 },
+  base:         { corpFee: 500, nhsoRate: 200, indivFee: 500, pharmaFee: 15000000, cogsAssay: 225, opexScale: 1.0 },
+  optimistic:   { corpFee: 600, nhsoRate: 220, indivFee: 600, pharmaFee: 20000000, cogsAssay: 175, opexScale: 1.1 }
+};
+
+// ---------------------------------------------------------------
+// STATE
+// ---------------------------------------------------------------
+let state = Object.assign({}, DEFAULTS);
+
+// ---------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------
+function formatMoney(value){
+  const abs = Math.abs(value);
+  let out;
+  if(abs >= 1e9){
+    out = (value/1e9).toFixed(2) + "B THB";
+  } else if(abs >= 1e6){
+    out = (value/1e6).toFixed(1) + "M THB";
+  } else if(abs >= 1e3){
+    out = (value/1e3).toFixed(0) + "K THB";
+  } else {
+    out = value.toFixed(0) + " THB";
+  }
+  return out;
+}
+
+function formatMoneyPrecise(value){
+  // for table cells, slightly more precision
+  const abs = Math.abs(value);
+  let out;
+  if(abs >= 1e6){
+    out = (value/1e6).toFixed(2) + "M";
+  } else if(abs >= 1e3){
+    out = (value/1e3).toFixed(0) + "K";
+  } else {
+    out = value.toFixed(0);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------
+// MODEL RECOMPUTE
+// ---------------------------------------------------------------
+function computeModel(){
+  const mult = SCENARIO_MULTIPLIERS[state.scenario];
+
+  const revenue = [];
+  const cogs = [];
+  const grossProfit = [];
+  const opex = [];
+  const ebitda = [];
+  const channels = {ch1:[], ch2:[], ch3:[], ch4:[]};
+
+  for(let i=0;i<6;i++){
+    const corpEmp   = BASE_VOLUMES.corpEmployees[i] * mult;
+    const nhsoScr   = BASE_VOLUMES.nhsoScreens[i] * mult;
+    const indivScr  = BASE_VOLUMES.individualScreens[i] * mult;
+    const pharmaCli = BASE_VOLUMES.pharmaClients[i] * mult;
+    const dashLic   = BASE_VOLUMES.dashboardLicense[i]; // not scaled by fees, but keep scenario? spec says fixed, not fee-driven. Keep as-is (not scaled by scenario either, per spec "fixed")
+
+    const ch1 = (state.corpFee * corpEmp) + dashLic;
+    const ch2 = state.nhsoRate * nhsoScr;
+    const ch3 = state.indivFee * indivScr;
+    const ch4 = state.pharmaFee * pharmaCli;
+
+    channels.ch1.push(ch1);
+    channels.ch2.push(ch2);
+    channels.ch3.push(ch3);
+    channels.ch4.push(ch4);
+
+    const totalRev = ch1 + ch2 + ch3 + ch4;
+    revenue.push(totalRev);
+
+    // COGS: scale NMR assay cost, hold other COGS
+    const newAssay = NMR_ASSAY_BASE[i] * (state.cogsAssay / 225);
+    const totalCogs = COGS_OTHER_BASE[i] + newAssay;
+    cogs.push(totalCogs);
+
+    const gp = totalRev - totalCogs;
+    grossProfit.push(gp);
+
+    const opexVal = OPEX_BASE[i] * state.opexScale;
+    opex.push(opexVal);
+
+    ebitda.push(gp - opexVal);
+  }
+
+  // Break-even detection (yearly granularity; sub-year quarter estimate via linear interpolation)
+  let breakEvenIndex = -1;
+  for(let i=0;i<6;i++){
+    if(ebitda[i] >= 0){ breakEvenIndex = i; break; }
+  }
+
+  let breakEvenLabel, breakEvenSub;
+  if(breakEvenIndex === -1){
+    breakEvenLabel = "Beyond Year 6";
+    breakEvenSub = "EBITDA does not turn positive within the 6-year horizon under current inputs.";
+  } else if(breakEvenIndex === 0){
+    breakEvenLabel = "Year 1 Q1";
+    breakEvenSub = "EBITDA is positive from Year 1 onward under current inputs.";
+  } else {
+    // Annual model: report the first year EBITDA turns positive, marked at Q1 of that year
+    const yearNum = breakEvenIndex + 1;
+    breakEvenLabel = "Year " + yearNum + " Q1";
+    const yearLabel = YEARS[breakEvenIndex];
+    breakEvenSub = "First year EBITDA turns positive: Y" + yearNum + " (" + yearLabel.split(" ")[1] + "), EBITDA = " + formatMoney(ebitda[breakEvenIndex]);
+  }
+
+  // 100M ARR milestone (first year revenue >= 100,000,000)
+  let arrYearIndex = -1;
+  for(let i=0;i<6;i++){
+    if(revenue[i] >= 100000000){ arrYearIndex = i; break; }
+  }
+  const arrLabel = arrYearIndex === -1 ? "Beyond Year 6" : "Year " + (arrYearIndex+1);
+
+  // Blended gross margin across all 6 years
+  const totalRevAll = revenue.reduce((a,b)=>a+b,0);
+  const totalGpAll = grossProfit.reduce((a,b)=>a+b,0);
+  const blendedGM = totalRevAll !== 0 ? (totalGpAll / totalRevAll) * 100 : 0;
+
+  return {
+    revenue, cogs, grossProfit, opex, ebitda, channels,
+    breakEvenIndex, breakEvenLabel, breakEvenSub,
+    arrLabel, blendedGM
+  };
+}
+
+// ---------------------------------------------------------------
+// CHARTS
+// ---------------------------------------------------------------
+let lineChart, barChart;
+
+function buildCharts(model){
+  const totalCost = model.cogs.map((c,i)=> c + model.opex[i]);
+
+  const lineCtx = document.getElementById('lineChart').getContext('2d');
+  const barCtx = document.getElementById('barChart').getContext('2d');
+
+  const beIndex = model.breakEvenIndex;
+
+  lineChart = new Chart(lineCtx, {
+    type:'line',
+    data:{
+      labels: YEARS,
+      datasets:[
+        {
+          label:'Revenue',
+          data: model.revenue,
+          borderColor:'#028090',
+          backgroundColor:'rgba(2,128,144,0.1)',
+          borderWidth:3,
+          tension:0.25,
+          pointRadius:4,
+          fill:false
+        },
+        {
+          label:'Total Cost (COGS + OpEx)',
+          data: totalCost,
+          borderColor:'#021B2C',
+          backgroundColor:'rgba(2,27,44,0.08)',
+          borderWidth:3,
+          tension:0.25,
+          pointRadius:4,
+          borderDash:[6,4],
+          fill:false
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+        legend:{ position:'bottom' },
+        tooltip:{
+          callbacks:{
+            label: (ctx)=> ctx.dataset.label + ': ' + formatMoney(ctx.parsed.y)
+          }
+        },
+        annotation: {}
+      },
+      scales:{
+        y:{
+          ticks:{
+            callback: (val)=> formatMoney(val)
+          }
+        }
+      }
+    },
+    plugins: [crossoverMarkerPlugin]
+  });
+
+  barChart = new Chart(barCtx, {
+    type:'bar',
+    data:{
+      labels: YEARS,
+      datasets:[{
+        label:'EBITDA',
+        data: model.ebitda,
+        backgroundColor: model.ebitda.map(v => v < 0 ? '#E0524A' : '#02C39A'),
+        borderRadius:4
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+        legend:{ display:false },
+        tooltip:{
+          callbacks:{
+            label: (ctx)=> 'EBITDA: ' + formatMoney(ctx.parsed.y)
+          }
+        }
+      },
+      scales:{
+        y:{
+          ticks:{
+            callback: (val)=> formatMoney(val)
+          }
+        }
+      }
+    }
+  });
+}
+
+// Custom plugin to draw a vertical dashed line + label at the break-even crossover
+const crossoverMarkerPlugin = {
+  id: 'crossoverMarker',
+  afterDraw(chart){
+    const beIndex = chart.config._beIndex;
+    if(beIndex === undefined || beIndex === null || beIndex < 0) return;
+    const xScale = chart.scales.x;
+    const yScale = chart.scales.y;
+    const x = xScale.getPixelForValue(beIndex);
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.strokeStyle = '#02C39A';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5,5]);
+    ctx.beginPath();
+    ctx.moveTo(x, yScale.top);
+    ctx.lineTo(x, yScale.bottom);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#02C39A';
+    ctx.font = 'bold 11px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Break-even', x, yScale.top - 4);
+    ctx.restore();
+  }
+};
+
+function updateCharts(model){
+  const totalCost = model.cogs.map((c,i)=> c + model.opex[i]);
+
+  lineChart.data.datasets[0].data = model.revenue;
+  lineChart.data.datasets[1].data = totalCost;
+  lineChart.config._beIndex = model.breakEvenIndex;
+  lineChart.update();
+
+  barChart.data.datasets[0].data = model.ebitda;
+  barChart.data.datasets[0].backgroundColor = model.ebitda.map(v => v < 0 ? '#E0524A' : '#02C39A');
+  barChart.update();
+}
+
+// ---------------------------------------------------------------
+// TABLE
+// ---------------------------------------------------------------
+function updateTable(model){
+  const rows = {
+    'row-revenue': model.revenue,
+    'row-cogs': model.cogs,
+    'row-gp': model.grossProfit,
+    'row-opex': model.opex,
+    'row-ebitda': model.ebitda
+  };
+
+  Object.keys(rows).forEach(rowId => {
+    const tr = document.getElementById(rowId);
+    // remove existing data cells (keep first label cell)
+    while(tr.children.length > 1){
+      tr.removeChild(tr.lastChild);
+    }
+    rows[rowId].forEach(val => {
+      const td = document.createElement('td');
+      td.textContent = formatMoneyPrecise(val) + " THB";
+      if(rowId === 'row-ebitda' || rowId === 'row-gp'){
+        td.classList.add(val < 0 ? 'negative' : 'positive');
+      }
+      tr.appendChild(td);
+    });
+  });
+}
+
+// ---------------------------------------------------------------
+// KPI + BREAK-EVEN DISPLAY
+// ---------------------------------------------------------------
+function updateKPIs(model){
+  document.getElementById('breakEvenValue').textContent = model.breakEvenLabel;
+  document.getElementById('breakEvenSub').textContent = model.breakEvenSub;
+
+  document.getElementById('kpiY6Rev').textContent = formatMoney(model.revenue[5]);
+  document.getElementById('kpiY6Ebitda').textContent = formatMoney(model.ebitda[5]);
+  document.getElementById('kpiGM').textContent = model.blendedGM.toFixed(1) + "%";
+  document.getElementById('kpiArr').textContent = model.arrLabel;
+}
+
+// ---------------------------------------------------------------
+// MAIN UPDATE
+// ---------------------------------------------------------------
+function recalcAndRender(){
+  const model = computeModel();
+  updateKPIs(model);
+  updateTable(model);
+  updateCharts(model);
+}
+
+// ---------------------------------------------------------------
+// INPUT BINDING
+// ---------------------------------------------------------------
+function bindPair(sliderId, numberId, displayId, stateKey, formatter){
+  const slider = document.getElementById(sliderId);
+  const number = document.getElementById(numberId);
+  const display = displayId ? document.getElementById(displayId) : null;
+
+  function syncFromSlider(){
+    const val = parseFloat(slider.value);
+    state[stateKey] = val;
+    number.value = val;
+    if(display) display.textContent = formatter ? formatter(val) : val;
+    recalcAndRender();
+  }
+  function syncFromNumber(){
+    let val = parseFloat(number.value);
+    if(isNaN(val)) return;
+    const min = parseFloat(slider.min);
+    const max = parseFloat(slider.max);
+    val = Math.min(max, Math.max(min, val));
+    state[stateKey] = val;
+    slider.value = val;
+    number.value = val;
+    if(display) display.textContent = formatter ? formatter(val) : val;
+    recalcAndRender();
+  }
+
+  slider.addEventListener('input', syncFromSlider);
+  number.addEventListener('change', syncFromNumber);
+  number.addEventListener('input', syncFromNumber);
+}
+
+function commaFormat(val){
+  return Number(val).toLocaleString('en-US');
+}
+
+// Push the current state fee/cost values into every slider, number box, and
+// display label. Used by both the scenario switch and the reset button.
+function applyInputsToUI(){
+  const map = [
+    ['corpFeeSlider','corpFeeNumber','corpFeeVal','corpFee', commaFormat],
+    ['nhsoRateSlider','nhsoRateNumber','nhsoRateVal','nhsoRate', commaFormat],
+    ['indivFeeSlider','indivFeeNumber','indivFeeVal','indivFee', commaFormat],
+    ['pharmaFeeSlider','pharmaFeeNumber','pharmaFeeVal','pharmaFee', commaFormat],
+    ['cogsSlider','cogsNumber','cogsVal','cogsAssay', commaFormat],
+    ['opexSlider','opexNumber','opexVal','opexScale', v=> Number(v).toFixed(2) + "x"]
+  ];
+  map.forEach(([sliderId,numberId,displayId,key,fmt]) => {
+    const slider = document.getElementById(sliderId);
+    const number = document.getElementById(numberId);
+    const display = document.getElementById(displayId);
+    const val = state[key];
+    if(slider) slider.value = val;
+    if(number) number.value = val;
+    if(display) display.textContent = fmt ? fmt(val) : val;
+  });
+}
+
+function setupBindings(){
+  bindPair('corpFeeSlider','corpFeeNumber','corpFeeVal','corpFee', v=>commaFormat(v));
+  bindPair('nhsoRateSlider','nhsoRateNumber','nhsoRateVal','nhsoRate', v=>commaFormat(v));
+  bindPair('indivFeeSlider','indivFeeNumber','indivFeeVal','indivFee', v=>commaFormat(v));
+  bindPair('pharmaFeeSlider','pharmaFeeNumber','pharmaFeeVal','pharmaFee', v=>commaFormat(v));
+  bindPair('cogsSlider','cogsNumber','cogsVal','cogsAssay', v=>commaFormat(v));
+  bindPair('opexSlider','opexNumber','opexVal','opexScale', v=> Number(v).toFixed(2) + "x");
+
+  // Scenario buttons
+  const scenarioGroup = document.getElementById('scenarioGroup');
+  scenarioGroup.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', ()=>{
+      scenarioGroup.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      state.scenario = btn.dataset.scenario;
+      // Also load this scenario's input preset into the left panel.
+      const preset = SCENARIO_INPUTS[state.scenario];
+      if(preset) Object.assign(state, preset);
+      applyInputsToUI();
+      recalcAndRender();
+    });
+  });
+
+  // Reset
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    state = Object.assign({}, DEFAULTS);
+    applyInputsToUI();
+    scenarioGroup.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+    scenarioGroup.querySelector('[data-scenario="base"]').classList.add('active');
+    recalcAndRender();
+  });
+}
+
+// ---------------------------------------------------------------
+// INIT
+// ---------------------------------------------------------------
+window.addEventListener('DOMContentLoaded', ()=>{
+  setupBindings();
+  const model = computeModel();
+  buildCharts(model);
+  updateKPIs(model);
+  updateTable(model);
+});
+</script>
+
+</body>
+</html>

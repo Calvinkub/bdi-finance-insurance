@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhenoInsure - Insurer Willingness-to-Pay</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --teal:#028090;
+    --navy:#021B2C;
+    --mint:#02C39A;
+    --bg:#F0F8FF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family: Arial, "Segoe UI", system-ui, sans-serif;
+    background:var(--bg);
+    color:var(--navy);
+    margin:0;
+    padding:24px 32px 60px;
+  }
+  h1{
+    color:var(--navy);
+    font-size:28px;
+    margin:0 0 4px 0;
+  }
+  .subtitle{
+    color:var(--teal);
+    font-size:15px;
+    margin:0 0 20px 0;
+    font-weight:600;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns: 340px 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  .card{
+    background:#fff;
+    border-radius:12px;
+    padding:20px 22px;
+    box-shadow:0 2px 10px rgba(2,27,44,0.08);
+    margin-bottom:20px;
+  }
+  .card h2{
+    margin:0 0 14px 0;
+    font-size:16px;
+    color:var(--navy);
+    border-bottom:2px solid var(--mint);
+    padding-bottom:8px;
+  }
+  .input-group{
+    margin-bottom:18px;
+  }
+  .input-group label{
+    display:block;
+    font-size:13px;
+    font-weight:700;
+    color:var(--navy);
+    margin-bottom:6px;
+  }
+  .input-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  input[type="range"]{
+    flex:1;
+    accent-color: var(--teal);
+    height:6px;
+  }
+  input[type="number"]{
+    width:100px;
+    padding:6px 8px;
+    border:1px solid #c7dbe6;
+    border-radius:6px;
+    font-size:13px;
+    font-family: inherit;
+    color:var(--navy);
+    background:#fbfeff;
+  }
+  .range-labels{
+    display:flex;
+    justify-content:space-between;
+    font-size:11px;
+    color:#7a8a96;
+    margin-top:2px;
+  }
+  .computed-note{
+    margin-top:6px;
+    font-size:11px;
+    color:#028090;
+    background:#eef7f8;
+    border-left:3px solid #02C39A;
+    padding:5px 8px;
+    border-radius:4px;
+    line-height:1.3;
+  }
+  .reset-btn{
+    width:100%;
+    padding:10px;
+    background:var(--teal);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    margin-top:6px;
+    transition:background 0.15s;
+  }
+  .reset-btn:hover{
+    background:var(--navy);
+  }
+  .readouts{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:16px;
+    margin-bottom:20px;
+  }
+  .readout-box{
+    background:#fff;
+    border-radius:12px;
+    padding:18px 16px;
+    box-shadow:0 2px 10px rgba(2,27,44,0.08);
+    border-top:5px solid var(--teal);
+    text-align:center;
+  }
+  .readout-box.gain{ border-top-color: var(--mint); }
+  .readout-box.multiple{ border-top-color: var(--navy); }
+  .readout-label{
+    font-size:13px;
+    color:#5d7280;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    margin-bottom:6px;
+  }
+  .readout-value{
+    font-size:30px;
+    font-weight:800;
+    color:var(--navy);
+    line-height:1.15;
+  }
+  .readout-value.positive{ color:var(--mint); }
+  .readout-value.negative{ color:#d64545; }
+  .readout-sub{
+    font-size:12px;
+    color:#7a8a96;
+    margin-top:4px;
+  }
+  .gauge-wrap{
+    margin-top:6px;
+  }
+  .gauge-bar{
+    position:relative;
+    height:34px;
+    background:#e7f3f5;
+    border-radius:8px;
+    overflow:hidden;
+    display:flex;
+  }
+  .gauge-segment{
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#fff;
+    font-size:12px;
+    font-weight:700;
+    white-space:nowrap;
+    overflow:hidden;
+    transition: width 0.2s ease;
+  }
+  .gauge-fee{ background:var(--navy); }
+  .gauge-net{ background:var(--mint); color:var(--navy); }
+  .gauge-legend{
+    display:flex;
+    gap:18px;
+    margin-top:10px;
+    font-size:12px;
+    color:#465a66;
+  }
+  .legend-dot{
+    display:inline-block;
+    width:12px;
+    height:12px;
+    border-radius:3px;
+    margin-right:6px;
+    vertical-align:middle;
+  }
+  .chart-container{
+    position:relative;
+    height:340px;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+  }
+  th, td{
+    text-align:right;
+    padding:10px 12px;
+    border-bottom:1px solid #e3edf2;
+  }
+  th:first-child, td:first-child{
+    text-align:left;
+  }
+  th{
+    background:var(--bg);
+    color:var(--navy);
+    font-weight:700;
+    text-transform:uppercase;
+    font-size:11px;
+    letter-spacing:0.4px;
+  }
+  tr.highlight td{
+    background:#e6fbf6;
+    font-weight:700;
+  }
+  .caveat-box{
+    background:#fff7e6;
+    border:2px solid #f0b429;
+    border-radius:10px;
+    padding:16px 18px;
+    font-size:13px;
+    line-height:1.6;
+    color:#5a4400;
+  }
+  .caveat-box strong{
+    color:#b9760f;
+  }
+  .note-box{
+    background:#eef6ff;
+    border:1px solid #b9d6f2;
+    border-radius:10px;
+    padding:12px 16px;
+    font-size:12.5px;
+    line-height:1.6;
+    color:#2a4a63;
+    margin-top:12px;
+  }
+  .formula{
+    font-family: "Courier New", monospace;
+    background:#f4f9fa;
+    border-radius:6px;
+    padding:10px 12px;
+    font-size:12px;
+    color:var(--navy);
+    line-height:1.7;
+    margin-top:4px;
+  }
+  @media (max-width: 1000px){
+    .layout{ grid-template-columns: 1fr; }
+    .readouts{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>PhenoInsure - Insurer Willingness-to-Pay</h1>
+<p class="subtitle">Section 12.1: Is the per-life API fee worth it for the INSURER, on a loss-ratio basis?</p>
+
+<div class="layout">
+
+  <!-- LEFT: INPUTS -->
+  <div>
+    <div class="card">
+      <h2>Inputs</h2>
+
+      <div class="input-group">
+        <label for="apiFee">API fee per life per year (THB)</label>
+        <div class="input-row">
+          <input type="range" id="apiFeeRange" min="250" max="1500" step="10" value="500">
+          <input type="number" id="apiFeeNum" min="250" max="1500" step="10" value="500">
+        </div>
+        <div class="range-labels"><span>250</span><span>1,500</span></div>
+      </div>
+
+      <div class="input-group">
+        <label for="bookSize">Book size (lives)</label>
+        <div class="input-row">
+          <input type="range" id="bookSizeRange" min="1000" max="100000" step="500" value="10000">
+          <input type="number" id="bookSizeNum" min="1000" max="100000" step="500" value="10000">
+        </div>
+        <div class="range-labels"><span>1,000</span><span>100,000</span></div>
+      </div>
+
+      <div class="input-group">
+        <label for="premium">Average premium (THB/life/year)</label>
+        <div class="input-row">
+          <input type="range" id="premiumRange" min="10000" max="30000" step="500" value="16500">
+          <input type="number" id="premiumNum" min="10000" max="30000" step="500" value="16500">
+        </div>
+        <div class="range-labels"><span>10,000</span><span>30,000</span></div>
+        <div class="computed-note" id="vppNote">1 loss-ratio point = 1% of premium = 165 THB/life = 1,650,000 THB on this book</div>
+      </div>
+
+      <div class="input-group">
+        <label for="targetLR">Target loss-ratio improvement (points)</label>
+        <div class="input-row">
+          <input type="range" id="targetLRRange" min="0" max="8" step="0.1" value="5">
+          <input type="number" id="targetLRNum" min="0" max="8" step="0.1" value="5">
+        </div>
+        <div class="range-labels"><span>0</span><span>8 (model targets 4-6)</span></div>
+      </div>
+
+      <button class="reset-btn" id="resetBtn">Reset to defaults</button>
+    </div>
+
+    <div class="card">
+      <h2>Formula (Section 12.1)</h2>
+      <div class="formula">
+total fee        = api_fee x book_size
+value/point      = 1% x premium x book_size   (1 LR point = 1% of GWP)
+break-even pts   = total_fee / value_per_point
+net gain @target = (target_pts x value_per_point) - total_fee
+payoff multiple  = (target_pts x value_per_point) / total_fee
+
+at premium 16,500: value/point = 0.01 x 16,500 x 10,000 = 1,650,000 THB/yr
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: OUTPUTS -->
+  <div>
+
+    <div class="readouts">
+      <div class="readout-box">
+        <div class="readout-label">Break-even point</div>
+        <div class="readout-value" id="breakEvenVal">~2.5</div>
+        <div class="readout-sub">loss-ratio points needed to cover the fee</div>
+      </div>
+      <div class="readout-box gain">
+        <div class="readout-label">Net gain at target</div>
+        <div class="readout-value" id="netGainVal">~5.0M THB/yr</div>
+        <div class="readout-sub" id="netGainSub">recovered margin minus fee</div>
+      </div>
+      <div class="readout-box multiple">
+        <div class="readout-label">Payoff multiple</div>
+        <div class="readout-value" id="payoffVal">2.0x</div>
+        <div class="readout-sub">recovered margin per THB of fee</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Fee vs. margin recovered at target (is it worth it?)</h2>
+      <div class="gauge-wrap">
+        <div class="gauge-bar" id="gaugeBar">
+          <div class="gauge-segment gauge-fee" id="gaugeFee">Fee: 5.0M</div>
+          <div class="gauge-segment gauge-net" id="gaugeNet">Net: 5.0M</div>
+        </div>
+        <div class="gauge-legend">
+          <span><span class="legend-dot" style="background:var(--navy);"></span>API fee (cost to insurer)</span>
+          <span><span class="legend-dot" style="background:var(--mint);"></span>Net gain above fee (if positive)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Net gain vs. loss-ratio points improved (0 to 8)</h2>
+      <div class="chart-container">
+        <canvas id="netGainChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Net gain by book size</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Book size (lives)</th>
+            <th>Total fee (THB/yr)</th>
+            <th>Break-even (points)</th>
+            <th>Net gain at target (THB/yr)</th>
+            <th>Payoff multiple</th>
+          </tr>
+        </thead>
+        <tbody id="bookTableBody">
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card caveat-box">
+      <strong>PROOF-STAGE CAVEAT:</strong> the 4-6 point loss-ratio improvement is MODELED / pilot-stage, NOT yet realized in production.
+      AUC 0.9724 is an architectural ceiling on simulated NMR distributions; screening AUC 0.858 is the honest out-of-sample number;
+      Thai-cohort validation is pending KKU NPI. If only ~2 points are delivered, the insurer loses money on the fee.
+      <div class="note-box">
+        Note: Do NOT confuse this insurer ROI (loss-ratio basis) with the employer ROI (premium-discount basis, ~4.4x). Different payers, different bases.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ---------- Defaults ----------
+const DEFAULTS = {
+  apiFee: 500,
+  bookSize: 10000,
+  premium: 16500,
+  targetLR: 5
+};
+
+// ---------- Element refs ----------
+const apiFeeRange = document.getElementById('apiFeeRange');
+const apiFeeNum = document.getElementById('apiFeeNum');
+const bookSizeRange = document.getElementById('bookSizeRange');
+const bookSizeNum = document.getElementById('bookSizeNum');
+const premiumRange = document.getElementById('premiumRange');
+const premiumNum = document.getElementById('premiumNum');
+const vppNote = document.getElementById('vppNote');
+const targetLRRange = document.getElementById('targetLRRange');
+const targetLRNum = document.getElementById('targetLRNum');
+const resetBtn = document.getElementById('resetBtn');
+
+const breakEvenVal = document.getElementById('breakEvenVal');
+const netGainVal = document.getElementById('netGainVal');
+const netGainSub = document.getElementById('netGainSub');
+const payoffVal = document.getElementById('payoffVal');
+
+const gaugeBar = document.getElementById('gaugeBar');
+const gaugeFee = document.getElementById('gaugeFee');
+const gaugeNet = document.getElementById('gaugeNet');
+
+const bookTableBody = document.getElementById('bookTableBody');
+
+// ---------- Formatting helpers ----------
+function fmtMoney(value){
+  const abs = Math.abs(value);
+  let str;
+  if (abs >= 1e6){
+    str = (value/1e6).toFixed(1) + 'M';
+  } else if (abs >= 1e3){
+    str = (value/1e3).toFixed(1) + 'K';
+  } else {
+    str = value.toFixed(0);
+  }
+  return str + ' THB';
+}
+
+function fmtMoneyPlain(value){
+  // for table cells, with thousand separators
+  return Math.round(value).toLocaleString('en-US');
+}
+
+function fmtNum(value, decimals=1){
+  return value.toFixed(decimals);
+}
+
+// ---------- Sync slider <-> number ----------
+function linkInputs(rangeEl, numEl, onChange){
+  rangeEl.addEventListener('input', () => {
+    numEl.value = rangeEl.value;
+    onChange();
+  });
+  numEl.addEventListener('input', () => {
+    let v = parseFloat(numEl.value);
+    if (isNaN(v)) return;
+    const min = parseFloat(rangeEl.min);
+    const max = parseFloat(rangeEl.max);
+    if (v < min) v = min;
+    if (v > max) v = max;
+    rangeEl.value = v;
+    onChange();
+  });
+}
+
+// ---------- Chart setup ----------
+let netGainChart;
+
+function buildChart(){
+  const ctx = document.getElementById('netGainChart').getContext('2d');
+  netGainChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [
+        {
+          label: 'Net gain (THB/yr)',
+          data: [],
+          borderColor: '#028090',
+          backgroundColor: 'rgba(2,128,144,0.12)',
+          fill: true,
+          tension: 0.25,
+          pointRadius: 2,
+          borderWidth: 3
+        },
+        {
+          label: 'Zero line',
+          data: [],
+          borderColor: '#d64545',
+          borderDash: [6,4],
+          pointRadius: 0,
+          borderWidth: 1.5,
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          labels: { color: '#021B2C', font: { size: 12 } }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context){
+              if (context.dataset.label === 'Zero line') return null;
+              return 'Net gain: ' + fmtMoney(context.parsed.y);
+            }
+          }
+        },
+        annotation: {} // placeholder, not used (no annotation plugin)
+      },
+      scales: {
+        x: {
+          title: { display: true, text: 'Loss-ratio points improved', color:'#021B2C' },
+          ticks: { color:'#465a66' },
+          grid: { color: '#e7f3f5' }
+        },
+        y: {
+          title: { display: true, text: 'Net gain (THB/yr)', color:'#021B2C' },
+          ticks: {
+            color:'#465a66',
+            callback: function(value){ return fmtMoney(value); }
+          },
+          grid: { color: '#e7f3f5' }
+        }
+      }
+    }
+  });
+}
+
+// ---------- Core calculation & UI update ----------
+function update(){
+  const apiFee = parseFloat(apiFeeNum.value);
+  const bookSize = parseFloat(bookSizeNum.value);
+  const premium = parseFloat(premiumNum.value);
+  const targetLR = parseFloat(targetLRNum.value);
+
+  // 1 loss-ratio point = 1% of gross written premium on the book
+  const valuePerPoint = 0.01 * premium * bookSize;
+  const valuePerLife = 0.01 * premium;
+  vppNote.textContent = '1 loss-ratio point = 1% of premium = ' + valuePerLife.toFixed(0)
+    + ' THB/life = ' + valuePerPoint.toLocaleString('en-US') + ' THB on this book';
+
+  const totalFee = apiFee * bookSize;
+  const breakEvenPoints = valuePerPoint > 0 ? totalFee / valuePerPoint : 0;
+  const grossRecovered = targetLR * valuePerPoint;
+  const netGain = grossRecovered - totalFee;
+  const payoffMultiple = totalFee > 0 ? grossRecovered / totalFee : 0;
+
+  // Readouts
+  breakEvenVal.textContent = '~' + fmtNum(breakEvenPoints, 1) + ' pts';
+  netGainVal.textContent = (netGain >= 0 ? '~' : '-~') + fmtMoney(Math.abs(netGain)) + '/yr';
+  netGainVal.className = 'readout-value ' + (netGain >= 0 ? 'positive' : 'negative');
+  netGainSub.textContent = 'gross recovered ' + fmtMoney(grossRecovered) + ' minus fee ' + fmtMoney(totalFee);
+  payoffVal.textContent = fmtNum(payoffMultiple, 1) + 'x';
+  payoffVal.className = 'readout-value ' + (payoffMultiple >= 1 ? 'positive' : 'negative');
+
+  // Gauge: show fee vs. gross recovered at target
+  const total = Math.max(totalFee, grossRecovered, 1);
+  const feePct = Math.min(100, (totalFee / total) * 100);
+
+  if (grossRecovered >= totalFee){
+    // fee segment + net (positive) segment, both summing to grossRecovered
+    const netPct = Math.min(100 - feePct, ((netGain) / total) * 100);
+    gaugeFee.style.width = feePct + '%';
+    gaugeNet.style.width = Math.max(0, netPct) + '%';
+    gaugeFee.textContent = 'Fee: ' + fmtMoney(totalFee);
+    gaugeNet.textContent = 'Net gain: ' + fmtMoney(netGain);
+    gaugeNet.style.background = '#02C39A';
+    gaugeNet.style.color = '#021B2C';
+  } else {
+    // gross recovered < fee: show fee bar full width in navy, recovered portion in red-ish within it
+    gaugeFee.style.width = '100%';
+    gaugeNet.style.width = (100 - (grossRecovered/totalFee)*100) + '%';
+    gaugeFee.textContent = 'Fee: ' + fmtMoney(totalFee) + ' (recovered: ' + fmtMoney(grossRecovered) + ')';
+    gaugeNet.textContent = 'Shortfall';
+    gaugeNet.style.background = '#d64545';
+    gaugeNet.style.color = '#fff';
+  }
+
+  // Line chart: net gain vs points 0..8
+  const labels = [];
+  const data = [];
+  const zeroData = [];
+  for (let p = 0; p <= 8; p += 0.25){
+    labels.push(p.toFixed(2));
+    data.push((p * valuePerPoint) - totalFee);
+    zeroData.push(0);
+  }
+  netGainChart.data.labels = labels;
+  netGainChart.data.datasets[0].data = data;
+  netGainChart.data.datasets[1].data = zeroData;
+
+  // x-axis ticks: show nice integer labels
+  netGainChart.options.scales.x.ticks.callback = function(value, index){
+    const lbl = parseFloat(this.getLabelForValue(value));
+    if (Math.abs(lbl % 1) < 1e-6) return lbl.toFixed(0);
+    return '';
+  };
+
+  netGainChart.update();
+
+  // Table: 5k / 10k / 50k lives
+  const bookSizes = [5000, 10000, 50000];
+  let rows = '';
+  bookSizes.forEach(bs => {
+    const fee = apiFee * bs;
+    const vpp = 0.01 * premium * bs;            // value per point scales with this row's book size
+    const be = vpp > 0 ? fee / vpp : 0;
+    const gross = targetLR * vpp;
+    const net = gross - fee;
+    const mult = fee > 0 ? gross / fee : 0;
+    const isCurrent = bs === bookSize;
+    rows += '<tr class="' + (isCurrent ? 'highlight' : '') + '">' +
+      '<td>' + bs.toLocaleString('en-US') + (isCurrent ? ' (current)' : '') + '</td>' +
+      '<td>' + fmtMoneyPlain(fee) + '</td>' +
+      '<td>' + fmtNum(be,1) + '</td>' +
+      '<td>' + fmtMoneyPlain(net) + '</td>' +
+      '<td>' + fmtNum(mult,1) + 'x</td>' +
+      '</tr>';
+  });
+  bookTableBody.innerHTML = rows;
+}
+
+// ---------- Reset ----------
+function resetToDefaults(){
+  apiFeeRange.value = DEFAULTS.apiFee; apiFeeNum.value = DEFAULTS.apiFee;
+  bookSizeRange.value = DEFAULTS.bookSize; bookSizeNum.value = DEFAULTS.bookSize;
+  premiumRange.value = DEFAULTS.premium; premiumNum.value = DEFAULTS.premium;
+  targetLRRange.value = DEFAULTS.targetLR; targetLRNum.value = DEFAULTS.targetLR;
+  update();
+}
+
+// ---------- Wire up ----------
+linkInputs(apiFeeRange, apiFeeNum, update);
+linkInputs(bookSizeRange, bookSizeNum, update);
+linkInputs(premiumRange, premiumNum, update);
+linkInputs(targetLRRange, targetLRNum, update);
+resetBtn.addEventListener('click', resetToDefaults);
+
+// ---------- Init ----------
+buildChart();
+update();
+</script>
+
+</body>
+</html>
